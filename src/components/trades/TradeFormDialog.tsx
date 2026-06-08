@@ -125,6 +125,8 @@ export default function TradeFormDialog({ open, onOpenChange, trade }: Props) {
         {
           onSuccess: () => {
             toast({ title: "✅ 交易已更新" });
+            const wasOpen = trade!.status === "open";
+            if (wasOpen && values.status === "closed") showPostCloseReminder(values.symbol);
             onOpenChange(false);
           },
           onError: (err) => toast({ title: "更新失败", description: err.message, variant: "destructive" }),
