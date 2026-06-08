@@ -117,6 +117,45 @@ export type Database = {
           },
         ]
       }
+      daily_checkins: {
+        Row: {
+          checkin_date: string
+          created_at: string
+          has_plan: boolean
+          id: string
+          mood: string
+          notes: string | null
+          suitable_to_trade: boolean
+          traded_today: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          checkin_date?: string
+          created_at?: string
+          has_plan?: boolean
+          id?: string
+          mood: string
+          notes?: string | null
+          suitable_to_trade?: boolean
+          traded_today?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          checkin_date?: string
+          created_at?: string
+          has_plan?: boolean
+          id?: string
+          mood?: string
+          notes?: string | null
+          suitable_to_trade?: boolean
+          traded_today?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       discipline_logs: {
         Row: {
           created_at: string
@@ -268,6 +307,7 @@ export type Database = {
           pnl_percent: number | null
           quantity: number
           r_multiple: number | null
+          reviewed_at: string | null
           slippage: number | null
           status: string
           symbol: string
@@ -293,6 +333,7 @@ export type Database = {
           pnl_percent?: number | null
           quantity: number
           r_multiple?: number | null
+          reviewed_at?: string | null
           slippage?: number | null
           status?: string
           symbol: string
@@ -318,6 +359,7 @@ export type Database = {
           pnl_percent?: number | null
           quantity?: number
           r_multiple?: number | null
+          reviewed_at?: string | null
           slippage?: number | null
           status?: string
           symbol?: string

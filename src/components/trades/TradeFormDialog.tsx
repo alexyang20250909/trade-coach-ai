@@ -5,6 +5,18 @@ import { z } from "zod";
 import { useCreateTrade, useUpdateTrade, useCreateDisciplineLog, Trade } from "@/hooks/use-trading-data";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { toast as sonnerToast } from "sonner";
+
+function showPostCloseReminder(symbol: string) {
+  sonnerToast("📋 这笔 " + symbol + " 已平仓", {
+    description: "花 2 分钟完成复盘，能显著提升下一笔执行质量。",
+    duration: 8000,
+    action: {
+      label: "去复盘",
+      onClick: () => { window.location.href = "/review"; },
+    },
+  });
+}
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
@@ -113,6 +125,8 @@ export default function TradeFormDialog({ open, onOpenChange, trade }: Props) {
         {
           onSuccess: () => {
             toast({ title: "✅ 交易已更新" });
+            const wasOpen = trade!.status === "open";
+            if (wasOpen && values.status === "closed") showPostCloseReminder(values.symbol);
             onOpenChange(false);
           },
           onError: (err) => toast({ title: "更新失败", description: err.message, variant: "destructive" }),
@@ -170,6 +184,7 @@ export default function TradeFormDialog({ open, onOpenChange, trade }: Props) {
             }
             supabase.from("trade_plans").update({ status: "executed" }).eq("id", matchedPlan!.id).then();
           }
+          if (values.status === "closed") showPostCloseReminder(values.symbol);
           form.reset();
           onOpenChange(false);
         },

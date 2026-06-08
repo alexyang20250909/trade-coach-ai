@@ -4,6 +4,9 @@ import EquityCurve from "@/components/dashboard/EquityCurve";
 import RecentTrades from "@/components/dashboard/RecentTrades";
 import DisciplineGauge from "@/components/dashboard/DisciplineGauge";
 import AIInsight from "@/components/dashboard/AIInsight";
+import DailyCheckinCard from "@/components/dashboard/DailyCheckinCard";
+import StreaksCard from "@/components/dashboard/StreaksCard";
+import PendingTasksCard from "@/components/dashboard/PendingTasksCard";
 import { useTradeStats } from "@/hooks/use-trading-data";
 
 export default function Dashboard() {
@@ -14,6 +17,13 @@ export default function Dashboard() {
       <div>
         <h1 className="text-xl font-bold text-foreground">交易仪表盘</h1>
         <p className="text-sm text-muted-foreground mt-0.5">2026年3月 · 实时追踪交易表现与执行力</p>
+      </div>
+
+      <DailyCheckinCard />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <StreaksCard />
+        <PendingTasksCard />
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
