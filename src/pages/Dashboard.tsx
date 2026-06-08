@@ -4,16 +4,21 @@ import EquityCurve from "@/components/dashboard/EquityCurve";
 import RecentTrades from "@/components/dashboard/RecentTrades";
 import DisciplineGauge from "@/components/dashboard/DisciplineGauge";
 import AIInsight from "@/components/dashboard/AIInsight";
-import { useTradeStats } from "@/hooks/use-trading-data";
+import { useTradeStats, useDisciplineScore } from "@/hooks/use-trading-data";
+
+const monthNames = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
 
 export default function Dashboard() {
   const { data: stats } = useTradeStats();
+  const { data: discipline } = useDisciplineScore();
+  const now = new Date();
+  const currentMonth = `${now.getFullYear()}年${monthNames[now.getMonth()]}`;
 
   return (
     <div className="space-y-6 max-w-[1400px]">
       <div>
         <h1 className="text-xl font-bold text-foreground">交易仪表盘</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">2026年3月 · 实时追踪交易表现与执行力</p>
+        <p className="text-sm text-muted-foreground mt-0.5">{currentMonth} · 实时追踪交易表现与执行力</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
@@ -43,9 +48,9 @@ export default function Dashboard() {
         />
         <MetricCard
           title="纪律评分"
-          value="--"
-          change="登录后显示"
-          changeType="neutral"
+          value={discipline ? `${discipline.score}` : "--"}
+          change={discipline ? `${discipline.totalLogs} 条记录` : "暂无数据"}
+          changeType={discipline && discipline.score >= 85 ? "profit" : discipline && discipline.score >= 70 ? "neutral" : "loss"}
           icon={Award}
           delay={0.15}
         />

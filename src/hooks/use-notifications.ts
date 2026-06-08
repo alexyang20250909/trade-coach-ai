@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { localClient } from "@/lib/localClient";
 import { useAuth } from "@/hooks/useAuth";
 
 export interface Notification {
@@ -19,7 +19,7 @@ export function useNotifications() {
     enabled: !!user,
     queryFn: async (): Promise<Notification[]> => {
       // Fetch recent discipline violations as notifications
-      const { data: logs } = await supabase
+      const { data: logs } = await localClient
         .from("discipline_logs")
         .select("*")
         .eq("user_id", user!.id)

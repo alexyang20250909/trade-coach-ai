@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { localClient } from "@/lib/localClient";
 import type { Trade } from "@/hooks/use-trading-data";
 import {
   startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth,
@@ -80,7 +80,7 @@ export function useReviewData(type: PeriodType) {
     queryFn: async () => {
       const periods = buildPeriods(type, count);
       const earliest = periods[periods.length - 1].start;
-      const { data, error } = await supabase
+      const { data, error } = await localClient
         .from("trades")
         .select("*")
         .gte("opened_at", earliest.toISOString())

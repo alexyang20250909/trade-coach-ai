@@ -1,13 +1,17 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import { localClient } from "@/lib/localClient";
+import type { TradeRow, TradePlanRow, DisciplineLogRow } from "@/db/schema";
 
-type Trade = Database["public"]["Tables"]["trades"]["Row"];
-type TradeInsert = Database["public"]["Tables"]["trades"]["Insert"];
-type TradePlan = Database["public"]["Tables"]["trade_plans"]["Row"];
-type TradePlanInsert = Database["public"]["Tables"]["trade_plans"]["Insert"];
-type DisciplineLog = Database["public"]["Tables"]["discipline_logs"]["Row"];
-type MarketContext = Database["public"]["Tables"]["market_context"]["Row"];
+type Trade = TradeRow;
+type TradeInsert = Omit<TradeRow, "id" | "created_at" | "updated_at"> & {
+  id?: string; created_at?: string; updated_at?: string;
+};
+type TradePlan = TradePlanRow;
+type TradePlanInsert = Omit<TradePlanRow, "id" | "created_at" | "updated_at"> & {
+  id?: string; created_at?: string; updated_at?: string; plan_date?: string;
+};
+type DisciplineLog = DisciplineLogRow;
+type MarketContext = Record<string, unknown>;
 
 export type { Trade, TradeInsert, TradePlan, TradePlanInsert, DisciplineLog, MarketContext };
 
@@ -15,7 +19,7 @@ export function useTrades(limit = 20) {
   return useQuery({
     queryKey: ["trades", limit],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await localClient
         .from("trades")
         .select("*")
         .order("opened_at", { ascending: false })
@@ -30,7 +34,7 @@ export function useTradeStats() {
   return useQuery({
     queryKey: ["trade-stats"],
     queryFn: async () => {
-      const { data: trades, error } = await supabase
+      const { data: trades, error } = await localClient
         .from("trades")
         .select("pnl, pnl_percent, r_multiple, status, opened_at")
         .eq("status", "closed");
@@ -51,7 +55,7 @@ export function useCreateTrade() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (trade: TradeInsert) => {
-      const { data, error } = await supabase.from("trades").insert(trade).select().single();
+      const { data, error } = await localClient.from("trades").insert(trade as Record<string, unknown>).select("*").single();
       if (error) throw error;
       return data;
     },
@@ -66,7 +70,7 @@ export function useUpdateTrade() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...updates }: { id: string } & Partial<TradeInsert>) => {
-      const { data, error } = await supabase.from("trades").update(updates).eq("id", id).select().single();
+      const { data, error } = await localClient.from("trades").update(updates as Record<string, unknown>).eq("id", id).select("*").single();
       if (error) throw error;
       return data;
     },
@@ -81,7 +85,7 @@ export function useDeleteTrade() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("trades").delete().eq("id", id);
+      const { error } = await localClient.from("trades").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -95,7 +99,7 @@ export function useTradePlans() {
   return useQuery({
     queryKey: ["trade-plans"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await localClient
         .from("trade_plans")
         .select("*")
         .order("plan_date", { ascending: false })
@@ -110,7 +114,7 @@ export function useCreateTradePlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (plan: TradePlanInsert) => {
-      const { data, error } = await supabase.from("trade_plans").insert(plan).select().single();
+      const { data, error } = await localClient.from("trade_plans").insert(plan as Record<string, unknown>).select("*").single();
       if (error) throw error;
       return data;
     },
@@ -122,7 +126,7 @@ export function useDeleteTradePlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("trade_plans").delete().eq("id", id);
+      const { error } = await localClient.from("trade_plans").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["trade-plans"] }),
@@ -133,7 +137,7 @@ export function useDisciplineLogs() {
   return useQuery({
     queryKey: ["discipline-logs"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await localClient
         .from("discipline_logs")
         .select("*")
         .order("created_at", { ascending: false })
@@ -147,8 +151,8 @@ export function useDisciplineLogs() {
 export function useCreateDisciplineLog() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (log: Database["public"]["Tables"]["discipline_logs"]["Insert"]) => {
-      const { data, error } = await supabase.from("discipline_logs").insert(log).select().single();
+    mutationFn: async (log: Record<string, unknown>) => {
+      const { data, error } = await localClient.from("discipline_logs").insert(log).select("*").single();
       if (error) throw error;
       return data;
     },
@@ -163,14 +167,15 @@ export function useDisciplineScore() {
   return useQuery({
     queryKey: ["discipline-score"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await localClient
         .from("discipline_logs")
         .select("penalty_points, violation_type, severity");
       if (error) throw error;
-      const totalPenalty = (data || []).reduce((s, d) => s + (d.penalty_points || 0), 0);
+      const totalPenalty = (data || []).reduce((s, d) => s + (Number(d.penalty_points) || 0), 0);
       const score = Math.max(0, 100 - totalPenalty);
       const violations = (data || []).reduce((acc, d) => {
-        acc[d.violation_type] = (acc[d.violation_type] || 0) + 1;
+        const vt = String(d.violation_type || "");
+        acc[vt] = (acc[vt] || 0) + 1;
         return acc;
       }, {} as Record<string, number>);
       return { score, violations, totalLogs: data?.length || 0 };

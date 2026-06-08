@@ -3,7 +3,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useCreateTrade, useUpdateTrade, useCreateDisciplineLog, Trade } from "@/hooks/use-trading-data";
-import { supabase } from "@/integrations/supabase/client";
+import { localClient } from "@/lib/localClient";
+import { localAuth } from "@/lib/localAuth";
 import { toast } from "@/hooks/use-toast";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -54,7 +55,7 @@ export default function TradeFormDialog({ open, onOpenChange, trade }: Props) {
     resolver: zodResolver(schema),
     defaultValues: {
       symbol: "", name: "", direction: "long", status: "open",
-      entry_price: "" as any, quantity: "" as any, exit_price: undefined,
+      entry_price: "" as any, quantity: "" as any, exit_price: "" as any,
       decision_logic: "", confidence_score: 50, fomo_score: 20, notes: "",
     },
   });
@@ -67,7 +68,7 @@ export default function TradeFormDialog({ open, onOpenChange, trade }: Props) {
         direction: trade.direction as "long" | "short",
         entry_price: trade.entry_price,
         quantity: trade.quantity as any,
-        exit_price: trade.exit_price ?? undefined,
+        exit_price: trade.exit_price ?? ("" as any),
         status: trade.status as "open" | "closed",
         decision_logic: trade.decision_logic ?? "",
         confidence_score: trade.confidence_score ?? 50,
@@ -77,14 +78,14 @@ export default function TradeFormDialog({ open, onOpenChange, trade }: Props) {
     } else if (!trade && open) {
       form.reset({
         symbol: "", name: "", direction: "long", status: "open",
-        entry_price: "" as any, quantity: "" as any, exit_price: undefined,
+        entry_price: "" as any, quantity: "" as any, exit_price: "" as any,
         decision_logic: "", confidence_score: 50, fomo_score: 20, notes: "",
       });
     }
   }, [trade, open]);
 
   async function onSubmit(values: FormValues) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await localAuth.auth.getUser();
     if (!user) {
       toast({ title: "请先登录", variant: "destructive" });
       return;
@@ -122,7 +123,7 @@ export default function TradeFormDialog({ open, onOpenChange, trade }: Props) {
     }
 
     // --- Create flow (unchanged logic) ---
-    const { data: matchingPlans } = await supabase
+    const { data: matchingPlans } = await localClient
       .from("trade_plans")
       .select("id, planned_entry, stop_loss, take_profit")
       .eq("user_id", user.id)
@@ -168,7 +169,7 @@ export default function TradeFormDialog({ open, onOpenChange, trade }: Props) {
             } else {
               toast({ title: "✅ 交易已保存，执行符合计划" });
             }
-            supabase.from("trade_plans").update({ status: "executed" }).eq("id", matchedPlan!.id).then();
+            localClient.from("trade_plans").update({ status: "executed" }).eq("id", matchedPlan!.id).then();
           }
           form.reset();
           onOpenChange(false);

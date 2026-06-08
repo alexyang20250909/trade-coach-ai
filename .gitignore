@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.gstack/
+
+# SQLite database files
+tradecoach.db
+tradecoach.db-shm
+tradecoach.db-wal
+*.db

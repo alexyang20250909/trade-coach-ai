@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useCreateTradePlan } from "@/hooks/use-trading-data";
-import { supabase } from "@/integrations/supabase/client";
+import { localAuth } from "@/lib/localAuth";
 import { toast } from "@/hooks/use-toast";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -52,7 +52,7 @@ export default function PlanFormDialog({ open, onOpenChange }: Props) {
   });
 
   async function onSubmit(values: FormValues) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await localAuth.auth.getUser();
     if (!user) {
       toast({ title: "请先登录", variant: "destructive" });
       return;

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { localClient } from "@/lib/localClient";
 import type { Trade } from "@/hooks/use-trading-data";
 
 export interface EquityPoint {
@@ -107,7 +107,7 @@ export function useAnalytics() {
   return useQuery({
     queryKey: ["analytics"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await localClient
         .from("trades")
         .select("*")
         .eq("status", "closed")

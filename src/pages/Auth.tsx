@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { localAuth } from "@/lib/localAuth";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,11 +31,11 @@ export default function Auth() {
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await localAuth.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success("登录成功");
       } else {
-        const { error } = await supabase.auth.signUp({
+        const { error } = await localAuth.auth.signUp({
           email,
           password,
           options: { emailRedirectTo: window.location.origin },
@@ -55,9 +55,7 @@ export default function Auth() {
       toast.error("请先输入邮箱地址");
       return;
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    const { error } = await localAuth.auth.resetPasswordForEmail(email);
     if (error) {
       toast.error(error.message);
     } else {
