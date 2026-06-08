@@ -184,6 +184,7 @@ export default function TradeFormDialog({ open, onOpenChange, trade }: Props) {
             }
             supabase.from("trade_plans").update({ status: "executed" }).eq("id", matchedPlan!.id).then();
           }
+          if (values.status === "closed") showPostCloseReminder(values.symbol);
           form.reset();
           onOpenChange(false);
         },
